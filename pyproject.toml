@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lso2midi"
+version = "1.0.0"
+description = "Convert MicroLogic and Logic LSO files to Standard MIDI"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+lso2midi = "lso2midi.cli:main"
+midi-inspect = "lso2midi.inspect_cli:main"
+
+[tool.setuptools]
+packages = ["lso2midi"]

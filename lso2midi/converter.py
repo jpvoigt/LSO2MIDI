@@ -1,0 +1,93 @@
+from __future__ import annotations
+
+from .lso import LSOFile, Track
+from .midi import MIDITrack, make_midi_file
+
+
+def _expand_loop(track: Track, stop: int) -> list:
+    events = list(track.events)
+    if not track.loop or not events:
+        return events
+    if track.length <= 0:
+        raise ValueError(f"Looping track {track.name!r} has no positive duration")
+    source_events = list(events)
+    current_time = track.length
+    multiplier = 1
+    index = 0
+    while current_time < stop:
+        original = source_events[index]
+        new_position = original.position + track.length * multiplier
+        if new_position >= stop:
+            break
+        events.append(
+            type(original)(
+                original.status,
+                new_position,
+                original.second,
+                original.third,
+                original.length,
+                original.raw,
+            )
+        )
+        if index == len(source_events) - 1:
+            multiplier += 1
+            index = 0
+        else:
+            index += 1
+        current_time = new_position
+    return events
+
+
+def _track_events(track: Track, stop: int) -> MIDITrack:
+    scheduled: list[tuple[int, tuple]] = [
+        (0, ("program", track.channel - 1, track.instrument))
+    ]
+    for event in _expand_loop(track, stop):
+        absolute = track.position + event.position
+        channel = track.channel - 1
+        if event.status == 0xB0:
+            scheduled.append((absolute, ("controller", channel, event.second, event.third)))
+        elif event.status == 0xC0:
+            scheduled.append((absolute, ("program", channel, event.third)))
+        elif event.status == 0xE0:
+            scheduled.append((absolute, ("pitch", channel, event.status, event.third)))
+        else:
+            scheduled.append((absolute, ("note", channel, event.second, event.third)))
+            scheduled.append((absolute + event.length, ("note", channel, event.second, 0)))
+
+    scheduled.sort(key=lambda item: item[0])
+    encoded = []
+    previous = 0
+    for absolute, event in scheduled:
+        if absolute < previous:
+            raise ValueError(f"Track {track.name!r} contains negative event timing")
+        encoded.append(((absolute - previous) // 2, event))
+        previous = absolute
+    return MIDITrack(track.channel - 1, track.name, encoded)
+
+
+def convert_bytes(data: bytes) -> bytes:
+    lso = LSOFile.parse(data)
+    channels: dict[int, list[Track]] = {}
+    for track in lso.tracks:
+        channels.setdefault(track.channel, []).append(track)
+    midi_tracks = []
+    for channel_tracks in channels.values():
+        channel_tracks.sort(key=lambda track: track.position)
+        for index, track in enumerate(channel_tracks):
+            stop = (
+                channel_tracks[index + 1].position
+                if index + 1 < len(channel_tracks)
+                else lso.song_length
+            )
+            midi_tracks.append(_track_events(track, stop))
+    tempos = [(timing // 2, tempo) for timing, tempo in lso.tempos]
+    return make_midi_file(lso.bpm, midi_tracks, tempos)
+
+
+def convert_file(input_path: str, output_path: str) -> None:
+    with open(input_path, "rb") as source:
+        source_data = source.read()
+    midi_data = convert_bytes(source_data)
+    with open(output_path, "wb") as destination:
+        destination.write(midi_data)
