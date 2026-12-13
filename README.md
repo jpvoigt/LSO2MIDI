@@ -1,6 +1,6 @@
 # LSO2MIDI
 
-Cross-platform Python tools for converting MicroLogic/Logic `.lso` files to Standard MIDI (`.mid`). The converter supports MicroLogic 2.0.7 and the Logic 4/5 file layouts handled by the original project.
+Cross-platform Python tools for converting MicroLogic/Logic `.lso` files to Standard MIDI (`.mid`). The converter supports MicroLogic 2.0.7, the Logic 4/5 layouts handled by the original project, and the legacy big-endian layout with monophonic note tracks.
 
 ## Requirements
 
