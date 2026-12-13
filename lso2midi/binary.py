@@ -26,8 +26,14 @@ def uint24_signed(data: bytes, offset: int) -> int:
     return value
 
 
-def real_offset(data: bytes, offset: int) -> int:
-    return int32(data, offset) - int32(data, 0x0C)
+def real_offset(data: bytes, offset: int, byteorder: str = "little") -> int:
+    if offset < 0 or offset + 4 > len(data):
+        raise ValueError(f"Unexpected end of LSO data at offset 0x{offset:X}")
+    if 0x0C + 4 > len(data):
+        raise ValueError("LSO file is too small to contain its root pointer")
+    pointer = int.from_bytes(data[offset : offset + 4], byteorder)
+    root = int.from_bytes(data[0x0C : 0x10], byteorder)
+    return pointer - root
 
 
 def find_pattern(data: bytes, start: int, *patterns: int) -> int:
