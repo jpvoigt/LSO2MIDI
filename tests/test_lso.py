@@ -1,7 +1,7 @@
 import unittest
 
 from lso2midi.converter import convert_bytes
-from lso2midi.lso import LSOFile
+from lso2midi.lso import LSOFile, _header_bpm
 from lso2midi.midi import inspect_midi
 
 
@@ -9,6 +9,13 @@ class LsoTests(unittest.TestCase):
     def test_truncated_lso_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "too small"):
             LSOFile.parse(b"short")
+
+    def test_header_tempo_ignores_unused_fourth_byte(self):
+        data = bytearray(0x11E)
+        data[4:6] = (0x207).to_bytes(2, "little")
+        data[0x11A:0x11E] = bytes((0x80, 0x4F, 0x12, 0xA0))
+
+        self.assertEqual(_header_bpm(data), 120)
 
     def test_conversion_rejects_missing_instrument_table(self):
         data = bytearray(0x200)

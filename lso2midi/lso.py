@@ -8,6 +8,14 @@ TRACK_HEADERS = {0x000300CA, 0x00030094, 0x000300F2, 0x000200CA}
 END_MARKERS = (0x7FFFFFF1, 0x7FFFFFFF)
 
 
+def _header_bpm(data: bytes) -> int:
+    bpm_bytes = bytearray(data[0x11A : 0x11E])
+    if len(bpm_bytes) != 4:
+        raise ValueError("LSO file is too small to contain its tempo")
+    bpm_bytes[3] = 0
+    return int.from_bytes(bpm_bytes, "little") // 10000
+
+
 @dataclass
 class LogicEvent:
     status: int
@@ -82,7 +90,7 @@ class LSOFile:
         if len(data) < 0x11E:
             raise ValueError("LSO file is too small to contain its header")
         version = uint16(data, 4)
-        bpm = int32(data, 0x11A) // 10000
+        bpm = _header_bpm(data)
         if bpm <= 0:
             raise ValueError(f"Invalid LSO tempo: {bpm}")
         parser = cls(data, version, bpm, {}, [], [], 0)
