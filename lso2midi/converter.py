@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from .cubase import CubaseFile
+from .formats import FileFormat, detect_format
 from .lso import LSOFile, Track
 from .midi import MIDITrack, make_midi_file
 
@@ -67,6 +69,13 @@ def _track_events(track: Track, stop: int) -> MIDITrack:
 
 
 def convert_bytes(data: bytes) -> bytes:
+    if detect_format(data) == FileFormat.CUBASE_3:
+        cubase = CubaseFile.parse(data)
+        midi_tracks = [
+            _track_events(track, track.length) for track in cubase.tracks
+        ]
+        return make_midi_file(cubase.bpm, midi_tracks, [])
+
     lso = LSOFile.parse(data)
     channels: dict[int, list[Track]] = {}
     for track in lso.tracks:

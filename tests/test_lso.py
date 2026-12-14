@@ -1,6 +1,7 @@
 import unittest
 
 from lso2midi.converter import convert_bytes
+from lso2midi.formats import MAGIC
 from lso2midi.lso import LSOFile, _header_bpm
 from lso2midi.midi import inspect_midi
 
@@ -20,6 +21,7 @@ class LsoTests(unittest.TestCase):
     def test_big_endian_pointers_and_table_marker(self):
         data = bytearray(0x2000)
         root = 0x11305000
+        data[:4] = MAGIC
         data[0x0C:0x10] = root.to_bytes(4, "big")
         data[0x1A:0x1E] = (root + 0x100).to_bytes(4, "big")
         data[0x100:0x104] = (root + 0x1000).to_bytes(4, "big")
@@ -54,6 +56,7 @@ class LsoTests(unittest.TestCase):
     def test_big_endian_four_track_file_converts_to_midi(self):
         data = bytearray(0x2000)
         root = 0x11305000
+        data[:4] = MAGIC
         data[4:6] = (0x1705).to_bytes(2, "little")
         data[0x0C:0x10] = root.to_bytes(4, "big")
         data[0x1A:0x1E] = (root + 0x100).to_bytes(4, "big")
@@ -86,6 +89,7 @@ class LsoTests(unittest.TestCase):
 
     def test_conversion_rejects_missing_instrument_table(self):
         data = bytearray(0x200)
+        data[:4] = MAGIC
         data[4:6] = (0x207).to_bytes(2, "little")
         data[0x11A:0x11E] = (1200000).to_bytes(4, "little", signed=True)
         with self.assertRaisesRegex(ValueError, "instrument table"):
@@ -93,6 +97,7 @@ class LsoTests(unittest.TestCase):
 
     def test_minimal_micro_logic_file_converts_to_midi(self):
         data = bytearray(0x1800)
+        data[:4] = MAGIC
         data[4:6] = (0x207).to_bytes(2, "little")
         data[0x11A:0x11E] = (1200000).to_bytes(4, "little", signed=True)
         data[0x1A:0x1E] = (0x1100).to_bytes(4, "little")

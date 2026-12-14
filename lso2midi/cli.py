@@ -9,9 +9,9 @@ from .converter import convert_file
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="lso2midi",
-        description="Convert MicroLogic/Logic .lso files to Standard MIDI.",
+        description="Convert Cubase, MicroLogic, and Logic song files to Standard MIDI.",
     )
-    parser.add_argument("input", help="source .lso file")
+    parser.add_argument("input", help="source song file (format detected automatically)")
     parser.add_argument("output", help="destination .mid file")
     args = parser.parse_args(argv)
     try:

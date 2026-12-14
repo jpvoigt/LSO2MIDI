@@ -1,16 +1,19 @@
 # LSO2MIDI
 
-Cross-platform Python tools for converting MicroLogic/Logic `.lso` files to Standard MIDI (`.mid`). The converter supports MicroLogic 2.0.7, the Logic 4/5 layouts handled by the original project, and the legacy big-endian layout with monophonic note tracks.
+Cross-platform Python tools for converting Cubase, MicroLogic, and Logic song files to Standard MIDI (`.mid`). The input format is detected from the file header, so the file extension is not required.
+
+Supported formats include Cubase 3, MicroLogic 2.0.7, Logic 4/5, and the legacy big-endian LSO layout with monophonic note tracks.
 
 ## Requirements
 
-- Python 3.10 or later
+- Python 3.14 or later
 - No third-party runtime dependencies
 
 ## Run from the repository
 
 ```sh
 python -m lso2midi input.lso output.mid
+python -m lso2midi test-cubase output.mid
 python -m lso2midi.inspect_cli output.mid
 ```
 
