@@ -108,7 +108,7 @@ class CubaseFile:
             status = data[cursor]
             event_type = status >> 4
             if event_type in (0x8, 0x9, 0xA, 0xB, 0xC, 0xD, 0xE):
-                cursor += 5 if event_type not in (0xC, 0xD) else 4
+                cursor += 6 if event_type not in (0xC, 0xD) else 5
                 continue
             if status == 0:
                 # Cubase sequence blocks can contain padding between events.
