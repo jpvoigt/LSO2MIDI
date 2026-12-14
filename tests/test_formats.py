@@ -49,6 +49,18 @@ class FormatTests(unittest.TestCase):
         self.assertEqual(details[2]["name"], "Sequence")
         self.assertEqual(details[2]["events"], 292)
 
+    def test_cubase4_fixed_point_tempo_converts(self):
+        data = self.sample("test-cubase4")
+        midi = convert_bytes(data)
+        details = inspect_midi(midi)
+
+        self.assertEqual(CubaseFile.parse(data).bpm, 586.453125)
+        self.assertEqual(details[0]["header"], (1, 3, 480))
+        self.assertIn(
+            b"\xFF\x51\x03" + int(60_000_000 / 586.453125).to_bytes(3, "big"),
+            midi,
+        )
+
     def test_detects_micrologic_207_and_logic_headers(self):
         micrologic = bytearray(6)
         micrologic[:4] = b"\xAB\xC0\x47\x13"

@@ -27,8 +27,8 @@ class CubaseFile:
         if version != CUBASE_3_VERSION:
             raise ValueError(f"Unsupported Cubase song version: 0x{version:04X}")
 
-        bpm = int.from_bytes(data[0x26:0x28], "big")
-        if not 20 <= bpm <= 400:
+        bpm = int.from_bytes(data[0x26:0x2A], "big") / 65536
+        if bpm < 20:
             raise ValueError(f"Invalid Cubase tempo: {bpm}")
 
         tracks = cls._read_tracks(data)
