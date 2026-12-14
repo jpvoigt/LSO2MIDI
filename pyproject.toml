@@ -7,7 +7,7 @@ name = "lso2midi"
 version = "1.0.0"
 description = "Convert MicroLogic and Logic LSO files to Standard MIDI"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.14"
 dependencies = []
 
 [project.scripts]
