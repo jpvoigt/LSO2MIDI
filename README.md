@@ -4,6 +4,9 @@ Cross-platform Python tools for converting Cubase, MicroLogic, and Logic song fi
 
 Supported formats include Cubase 3, MicroLogic 2.0.7, Logic 4/5, and the legacy big-endian LSO layout with monophonic note tracks.
 
+> This project was previously forked from https://github.com/omeriko9/LSO2MIDI. Vibe Coding using GitHub CoPilot AI Coding was used to first translate it to python.
+> Then support for Cubase files was added.
+
 ## Requirements
 
 - Python 3.14 or later
