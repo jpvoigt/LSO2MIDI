@@ -7,7 +7,7 @@ from .formats import MAGIC
 from .lso import LogicEvent, Track
 
 CUBASE_3_VERSION = 0x03E9
-TRACK_TYPES = {0xCA, 0xF2}
+TRACK_TYPES = {0x94, 0xCA, 0xF2}
 EVENT_SIZE = 12
 EVENT_TIME_ORIGIN = 0x9600
 END_PREFIX = b"\x7F\xFF\xFF"
@@ -129,6 +129,8 @@ class CubaseFile:
             raise ValueError(f"Unterminated Cubase track at offset 0x{offset:X}")
 
         if not events_by_channel:
+            if track_type == 0x94:
+                return []
             raise ValueError(f"Empty Cubase track at offset 0x{offset:X}")
         return [
             Track(

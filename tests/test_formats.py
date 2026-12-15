@@ -61,15 +61,16 @@ class FormatTests(unittest.TestCase):
             midi,
         )
 
-    def test_cubase5_pointer_table_tracks_convert(self):
+    def test_cubase5_type_94_track_converts(self):
         data = self.sample("test-cubase5")
 
         details = inspect_midi(convert_bytes(data))
 
         self.assertEqual(detect_format(data), FileFormat.CUBASE_3)
-        self.assertEqual(details[0]["header"], (1, 17, 480))
-        self.assertEqual({track["name"] for track in details[2:]}, {"Piano"})
-        self.assertEqual({track["channel"] for track in details[2:]}, {0, 2})
+        self.assertEqual(details[0]["header"], (1, 2, 480))
+        self.assertEqual(details[2]["name"], "Cha 1*recorded")
+        self.assertEqual(details[2]["channel"], 0)
+        self.assertEqual(details[2]["events"], 102)
 
     def test_detects_micrologic_207_and_logic_headers(self):
         micrologic = bytearray(6)
