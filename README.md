@@ -4,7 +4,7 @@ Cross-platform Python tools for converting Cubase, MicroLogic, and Logic song fi
 
 Supported formats include Cubase 3, MicroLogic 2.0.7, Logic 4/5, and the legacy big-endian LSO layout with monophonic note tracks.
 
-> This project was previously forked from https://github.com/omeriko9/LSO2MIDI. Vibe Coding using GitHub CoPilot AI Coding was used to first translate it to python.
+> This project was previously forked from <https://github.com/omeriko9/LSO2MIDI>. Vibe Coding using GitHub CoPilot AI Coding was used to first translate it to python.
 > Then support for Cubase files was added.
 
 ## Requirements
@@ -16,7 +16,7 @@ Supported formats include Cubase 3, MicroLogic 2.0.7, Logic 4/5, and the legacy 
 
 ```sh
 python -m lso2midi input.lso output.mid
-python -m lso2midi test-cubase output.mid
+python -m lso2midi input.all output.mid
 python -m lso2midi.inspect_cli output.mid
 ```
 
@@ -38,4 +38,4 @@ Run the test suite with:
 python -m unittest discover -s tests
 ```
 
-The original C# solution remains in the repository as a reference; the Python package is the portable, dependency-free implementation.
+The original C# solution was removed but can be inspected at <https://github.com/omeriko9/LSO2MIDI>; the Python package is the portable, dependency-free implementation.
