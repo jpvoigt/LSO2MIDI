@@ -1,4 +1,5 @@
 import unittest
+from importlib.resources import read_binary
 from pathlib import Path
 
 from lso2midi.converter import convert_bytes
@@ -9,16 +10,17 @@ from lso2midi.midi import inspect_midi
 
 class FormatTests(unittest.TestCase):
     @staticmethod
-    def sample(name):
-        return (Path(__file__).resolve().parents[1] / name).read_bytes()
+    def sample(name: str) -> bytes:
+        return read_binary('tests', name)
+        # return (Path(__file__).resolve().parents[1] / name).read_bytes()
 
     def test_detects_cubase_from_header_without_extension(self):
-        data = self.sample("test-cubase")
+        data = self.sample("test-cubase1")
 
         self.assertEqual(detect_format(data), FileFormat.CUBASE_3)
 
     def test_cubase_master_sample_converts_to_midi(self):
-        data = self.sample("test-cubase")
+        data = self.sample("test-cubase1")
 
         details = inspect_midi(convert_bytes(data))
 
