@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 from .cubase import CubaseFile
 from .formats import FileFormat, detect_format
 from .lso import LSOFile, Track
@@ -83,6 +85,7 @@ def convert_bytes(data: bytes) -> bytes:
         midi_tracks = [
             _track_events(track, track.length) for track in cubase.tracks
         ]
+        print(f"Detected Cubase song file with {len(midi_tracks)} tracks.")
         return make_midi_file(cubase.bpm, midi_tracks, [])
 
     lso = LSOFile.parse(data)
@@ -98,14 +101,16 @@ def convert_bytes(data: bytes) -> bytes:
                 if index + 1 < len(channel_tracks)
                 else lso.song_length
             )
+            print(f"Processing track {track.name!r}...")
             midi_tracks.append(_track_events(track, stop))
     tempos = [(timing // 2, tempo) for timing, tempo in lso.tempos]
     return make_midi_file(lso.bpm, midi_tracks, tempos)
 
 
-def convert_file(input_path: str, output_path: str) -> None:
-    with open(input_path, "rb") as source:
-        source_data = source.read()
+
+def convert_file(input_path: Path, output_path: Path) -> None:
+    source_data = input_path.read_bytes()
     midi_data = convert_bytes(source_data)
-    with open(output_path, "wb") as destination:
-        destination.write(midi_data)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_bytes(midi_data)
+    print("Wrote MIDI file to", output_path.relative_to(Path.cwd()))

@@ -10,7 +10,7 @@ Supported formats include Cubase 3, MicroLogic 2.0.7, Logic 4/5, and the legacy 
 ## Requirements
 
 - Python 3.14 or later
-- No third-party runtime dependencies
+- `typer`
 
 ## Run from the repository
 
