@@ -86,7 +86,15 @@ def convert_bytes(data: bytes) -> bytes:
             _track_events(track, track.length) for track in cubase.tracks
         ]
         print(f"Detected Cubase song file with {len(midi_tracks)} tracks.")
-        return make_midi_file(cubase.bpm, midi_tracks, [])
+        return make_midi_file(
+            cubase.bpm,
+            midi_tracks,
+            [],
+            [
+                (timing // 2, numerator, denominator)
+                for timing, numerator, denominator in cubase.time_signatures
+            ],
+        )
 
     lso = LSOFile.parse(data)
     channels: dict[int, list[Track]] = {}

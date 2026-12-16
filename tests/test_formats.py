@@ -5,7 +5,7 @@ from pathlib import Path
 from lso2midi.converter import convert_bytes
 from lso2midi.cubase import CubaseFile
 from lso2midi.formats import MAGIC, FileFormat, detect_format
-from lso2midi.midi import inspect_midi
+from lso2midi.midi import inspect_midi, variable_length
 
 
 class FormatTests(unittest.TestCase):
@@ -73,6 +73,36 @@ class FormatTests(unittest.TestCase):
         self.assertEqual(details[2]["name"], "Cha 1*recorded")
         self.assertEqual(details[2]["channel"], 0)
         self.assertEqual(details[2]["events"], 102)
+
+    def test_cubase6_time_signature_changes_convert(self):
+        data = self.sample("test-cubase6")
+        cubase = CubaseFile.parse(data)
+        midi = convert_bytes(data)
+
+        self.assertEqual(
+            cubase.time_signatures,
+            [
+                (1, 4, 2),
+                (34560, 6, 3),
+                (57600, 4, 2),
+                (84480, 6, 3),
+                (93120, 4, 2),
+                (150720, 6, 3),
+            ],
+        )
+        for timing, numerator, denominator in (
+            (17280, 6, 3),
+            (11520, 4, 2),
+            (13440, 6, 3),
+            (4320, 4, 2),
+            (28800, 6, 3),
+        ):
+            event = (
+                variable_length(timing)
+                + b"\xFF\x58\x04"
+                + bytes((numerator, denominator, 24, 8))
+            )
+            self.assertIn(event, midi)
 
     def test_cubase_short_midi_messages_keep_timing_and_channel(self):
         data = bytearray(0x240)

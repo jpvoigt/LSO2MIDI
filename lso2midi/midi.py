@@ -72,7 +72,12 @@ class MIDITrack:
         return b"MTrk" + len(body).to_bytes(4, "big") + body
 
 
-def make_midi_file(bpm: float, tracks: list[MIDITrack], tempos: list[tuple[int, float]]) -> bytes:
+def make_midi_file(
+    bpm: float,
+    tracks: list[MIDITrack],
+    tempos: list[tuple[int, float]],
+    time_signatures: list[tuple[int, int, int]] | None = None,
+) -> bytes:
     conductor = MIDITrack(
         0,
         "",
@@ -85,6 +90,19 @@ def make_midi_file(bpm: float, tracks: list[MIDITrack], tempos: list[tuple[int, 
     )
     for timing, tempo in tempos:
         conductor.events.append((timing, ("meta", 0x51, _tempo_payload(tempo))))
+    previous_timing = 0
+    for timing, numerator, denominator in time_signatures or []:
+        if timing < previous_timing:
+            raise ValueError("MIDI time-signature events are not in chronological order")
+        if timing == 0 and (numerator, denominator) == (4, 2):
+            continue
+        conductor.events.append(
+            (
+                timing - previous_timing,
+                ("meta", 0x58, bytes((numerator, denominator, 24, 8))),
+            )
+        )
+        previous_timing = timing
 
     all_tracks = [conductor, *tracks]
     chunks = [track.to_bytes() for track in all_tracks]

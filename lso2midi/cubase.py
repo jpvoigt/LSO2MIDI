@@ -10,6 +10,7 @@ CUBASE_3_VERSION = 0x03E9
 TRACK_TYPES = {0x94, 0xCA, 0xF2}
 EVENT_SIZE = 12
 EVENT_TIME_ORIGIN = 0x9600
+TIME_SIGNATURE_RECORD_SIZE = 18
 END_PREFIX = b"\x7F\xFF\xFF"
 END_STATUSES = {0xF1, 0xFF}
 
@@ -18,6 +19,7 @@ END_STATUSES = {0xF1, 0xFF}
 class CubaseFile:
     bpm: float
     tracks: list[Track]
+    time_signatures: list[tuple[int, int, int]]
 
     @classmethod
     def parse(cls, data: bytes) -> "CubaseFile":
@@ -34,7 +36,60 @@ class CubaseFile:
         tracks = cls._read_tracks(data)
         if not tracks:
             raise ValueError("No Cubase MIDI tracks found")
-        return cls(float(bpm), tracks)
+        return cls(float(bpm), tracks, cls._read_time_signatures(data))
+
+    @staticmethod
+    def _read_time_signatures(data: bytes) -> list[tuple[int, int, int]]:
+        marker = b"\x00\x20Sequence\x00"
+        search_from = 0
+        while (name_offset := data.find(marker, search_from)) >= 0:
+            search_from = name_offset + len(marker)
+            track_offset = name_offset + 2 - 0x0F
+            if track_offset + 1 >= len(data) or data[track_offset + 1] != 0x94:
+                continue
+
+            stream_start = track_offset + 0x94
+            cursor = stream_start
+            end = len(data)
+            while cursor + 4 <= len(data):
+                if (
+                    data[cursor : cursor + 3] == END_PREFIX
+                    and data[cursor + 3] in END_STATUSES
+                ):
+                    end = cursor
+                    break
+                cursor += 1
+            if end == len(data):
+                continue
+
+            signatures = []
+            cursor = stream_start
+            while cursor + 6 <= end:
+                numerator, denominator = data[cursor + 1 : cursor + 3]
+                if data[cursor] == 0x10 and numerator and denominator <= 7:
+                    break
+                cursor += 1
+
+            while cursor + 6 <= end:
+                numerator, denominator = data[cursor + 1 : cursor + 3]
+                if data[cursor] != 0x10 or not numerator or denominator > 7:
+                    break
+                encoded_position = int.from_bytes(
+                    data[cursor + 3 : cursor + 6], "big"
+                )
+                if encoded_position == 0:
+                    break
+                absolute_position = 0x1000000 - encoded_position
+                position = absolute_position - EVENT_TIME_ORIGIN
+                if position < 0 or (
+                    signatures and position < signatures[-1][0]
+                ):
+                    break
+                signatures.append((position, numerator, denominator))
+                cursor += TIME_SIGNATURE_RECORD_SIZE
+            if signatures:
+                return signatures
+        return []
 
     @staticmethod
     def _read_tracks(data: bytes) -> list[Track]:
