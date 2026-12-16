@@ -108,7 +108,18 @@ class CubaseFile:
             status = data[cursor]
             event_type = status >> 4
             if event_type in (0x8, 0x9, 0xA, 0xB, 0xC, 0xD, 0xE):
-                cursor += 6 if event_type not in (0xC, 0xD) else 5
+                event_size = 6 if event_type not in (0xC, 0xD) else 5
+                if cursor + event_size > len(data):
+                    raise ValueError(f"Truncated Cubase event at offset 0x{cursor:X}")
+                raw = data[cursor : cursor + event_size]
+                absolute_position = int.from_bytes(raw[1:4], "big")
+                position = max(absolute_position - EVENT_TIME_ORIGIN, 0)
+                event_channel = status & 0x0F
+                second = raw[5] & 0x7F if event_size == 6 else 0
+                events_by_channel.setdefault(event_channel, []).append(
+                    LogicEvent(status, position, second, raw[4] & 0x7F, 0, raw)
+                )
+                cursor += event_size
                 continue
             if status == 0:
                 # Cubase sequence blocks can contain padding between events.

@@ -4,7 +4,7 @@ from pathlib import Path
 
 from lso2midi.converter import convert_bytes
 from lso2midi.cubase import CubaseFile
-from lso2midi.formats import FileFormat, detect_format
+from lso2midi.formats import MAGIC, FileFormat, detect_format
 from lso2midi.midi import inspect_midi
 
 
@@ -39,7 +39,7 @@ class FormatTests(unittest.TestCase):
         self.assertEqual(detect_format(data), FileFormat.CUBASE_3)
         self.assertEqual(details[0]["header"], (1, 44, 480))
         self.assertEqual({track["channel"] for track in details[2:]}, {0, 2})
-        self.assertEqual(sum((track["events"] - 4) // 2 for track in details[2:]), 708)
+        self.assertEqual(sum(track["events"] - 4 for track in details[2:]), 1435)
 
     def test_cubase3_ca_records_convert(self):
         data = self.sample("test-cubase3")
@@ -73,6 +73,50 @@ class FormatTests(unittest.TestCase):
         self.assertEqual(details[2]["name"], "Cha 1*recorded")
         self.assertEqual(details[2]["channel"], 0)
         self.assertEqual(details[2]["events"], 102)
+
+    def test_cubase_short_midi_messages_keep_timing_and_channel(self):
+        data = bytearray(0x240)
+        root = 0x11305000
+        data[:4] = MAGIC
+        data[4:6] = (0x03E9).to_bytes(2, "big")
+        data[0x0C:0x10] = root.to_bytes(4, "big")
+        data[0x1A:0x1E] = (root + 0x80).to_bytes(4, "big")
+        data[0x26:0x2A] = (120 * 65536).to_bytes(4, "big")
+        data[0x80:0x84] = (root + 0x100).to_bytes(4, "big")
+        data[0x101] = 0x94
+        data[0x10F:0x115] = b"Mixed\0"
+
+        messages = (
+            (0xB2, b"\x63\x40"),
+            (0xC2, b"\x0A"),
+            (0xD2, b"\x46"),
+            (0xE2, b"\x41\x01"),
+            (0xA2, b"\x50\x3C"),
+            (0x82, b"\x28\x3C"),
+            (0x92, b"\x5A\x3D"),
+        )
+        cursor = 0x194
+        expected = bytearray(b"\x00\xC2\x00")
+        for index, (status, payload) in enumerate(messages, start=1):
+            position = 0x9600 + index * 20
+            timestamp = position.to_bytes(3, "big")
+            data[cursor : cursor + 1] = bytes((status,))
+            data[cursor + 1 : cursor + 4] = timestamp
+            event_size = 5 if status >> 4 in (0xC, 0xD) else 6
+            data[cursor + 4 : cursor + event_size] = payload
+            cursor += event_size
+            expected.extend((10, status))
+            expected.extend(payload[::-1] if event_size == 6 else payload)
+
+        data[cursor : cursor + 4] = b"\x7F\xFF\xFF\xFF"
+
+        midi = convert_bytes(bytes(data))
+        details = inspect_midi(midi)
+        track_offset = 14 + 8 + int.from_bytes(midi[18:22], "big") + 8
+        track_size = int.from_bytes(midi[track_offset + 4 : track_offset + 8], "big")
+        track_data = midi[track_offset + 8 : track_offset + 8 + track_size]
+        self.assertEqual(details[2]["channel"], 2)
+        self.assertIn(expected, track_data)
 
     def test_detects_micrologic_207_and_logic_headers(self):
         micrologic = bytearray(6)

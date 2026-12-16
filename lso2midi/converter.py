@@ -47,12 +47,21 @@ def _track_events(track: Track, stop: int) -> MIDITrack:
     for event in _expand_loop(track, stop):
         absolute = track.position + event.position
         channel = track.channel - 1
-        if event.status == 0xB0:
+        event_type = event.status >> 4
+        if event_type == 0xB:
             scheduled.append((absolute, ("controller", channel, event.second, event.third)))
-        elif event.status == 0xC0:
+        elif event_type == 0xC:
             scheduled.append((absolute, ("program", channel, event.third)))
-        elif event.status == 0xE0:
-            scheduled.append((absolute, ("pitch", channel, event.status, event.third)))
+        elif event_type == 0xD:
+            scheduled.append((absolute, ("channel_pressure", channel, event.third)))
+        elif event_type == 0xE:
+            scheduled.append((absolute, ("pitch", channel, event.second, event.third)))
+        elif event_type == 0xA:
+            scheduled.append((absolute, ("poly_pressure", channel, event.second, event.third)))
+        elif event_type == 0x8:
+            scheduled.append((absolute, ("note_off", channel, event.second, event.third)))
+        elif event_type == 0x9 and event.length == 0:
+            scheduled.append((absolute, ("note", channel, event.second, event.third)))
         else:
             scheduled.append((absolute, ("note", channel, event.second, event.third)))
             scheduled.append((absolute + event.length, ("note", channel, event.second, 0)))

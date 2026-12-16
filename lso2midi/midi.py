@@ -28,12 +28,21 @@ def _event_data(event: tuple) -> bytes:
     if kind == "note":
         _, channel, note, velocity = event
         return bytes((0x90 | channel, note, velocity))
+    if kind == "note_off":
+        _, channel, note, velocity = event
+        return bytes((0x80 | channel, note, velocity))
     if kind == "program":
         _, channel, instrument = event
         return bytes((0xC0 | channel, instrument))
     if kind == "controller":
         _, channel, controller, value = event
         return bytes((0xB0 | channel, controller, value))
+    if kind == "poly_pressure":
+        _, channel, note, pressure = event
+        return bytes((0xA0 | channel, note, pressure))
+    if kind == "channel_pressure":
+        _, channel, pressure = event
+        return bytes((0xD0 | channel, pressure))
     if kind == "pitch":
         _, channel, low, high = event
         return bytes((0xE0 | channel, low, high))
