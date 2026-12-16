@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from enum import Enum
 
-
 MAGIC = b"\xAB\xC0\x47\x13"
 
 
